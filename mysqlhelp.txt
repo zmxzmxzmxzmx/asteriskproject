@@ -1,0 +1,69 @@
+#########################mysql ###############################
+#先装boost jemalloc
+tar zxvf boost_1_59_0.tar.gz
+cd boost_1_59_0
+./bootstrap.sh --prefix=/usr/local/boost
+./b2 install
+
+#jemalloc 优化内存的
+./configure -prefix=/usr/local/jemalloc --libdir=/lib64
+make 
+make instal
+ldconfig
+
+#5.5
+如果varlibmysql下有文件先删除mysql目录
+cp support-files/mysql.server /etc/init.d/mysql
+cmake -DCMAKE_INSTALL_PREFIX=/usr/local/mysql -DMYSQL_UNIX_ADDR=/var/lib/mysql/mysql.sock -DMYSQL_DATADIR=/var/lib/mysql -DDEFAULT_CHARSET=utf8 -DDEFAULT_COLLATION=utf8_general_ci -DWITH_EXTRA_CHARSETS:STRING=utf8,gbk -DWITH_MYISAM_STORAGE_ENGINE=1 -DWITH_INNOBASE_STORAGE_ENGINE=0 -DWITH_MEMORY_STORAGE_ENGIME=1 -DWITH_READLINE=1 -DENABLED_LOCAL_INFILE=1  -DMYSQL_USER=mysql 
+./mysql_install_db --basedir=/usr/local/mysql --datadir=/var/lib/mysql --user=mysql
+/root/mysql-5.5.62/support-files/my-huge.cnf
+
+#安装mysql5.5 5.6 5.7 yum install cmake
+sql_mode 要修改  /usr/local/mysql/my.cnf下也要修改
+
+5.7
+
+groupadd mysql
+useradd -g  mysql mysql
+yum install gcc-c++ ncurses-devel
+
+cmake -DCMAKE_INSTALL_PREFIX=/usr/local/mysql -DMYSQL_UNIX_ADDR=/tmp/mysql.sock -DDEFAULT_CHARSET=utf8 -DDEFAULT_COLLATION=utf8_general_ci -DWITH_EXTRA_CHARSETS:STRING=utf8,gbk -DWITH_MYISAM_STORAGE_ENGINE=1 -DWITH_INNOBASE_STORAGE_ENGINE=0 -DWITH_MEMORY_STORAGE_ENGIME=1 -DWITH_READLINE=1 -DENABLED_LOCAL_INFILE=1 -DMYSQL_DATADIR=/mnt/mysql/data -DMYSQL_USER=mysql -DWITH_BOOST=boost -DDOWNLOAD_BOOST=1  -DCMAKE_EXE_LINKER_FLAGS="-ljemalloc" -DWITH_SAFEMALLOC=0
+
+
+#5.7
+[Note] A temporary password is generated for root@localhost: WU,6xyiqAI:n
+
+
+ln -s /usr/local/mysql/bin/mysql /usr/bin/mysql  
+
+touch /usr/local/mysql/mysql_error.log
+touch /usr/local/mysql/mysql.pid
+
+cp support-files/mysql.server /etc/init.d/mysqld
+/usr/local/mysql/bin/mysqld --initialize --user=mysql --basedir=/usr/local/mysql --datadir=/mnt/mysql/data
+
+此时会生成一个root临时登录密码，在mysql_error.log文件，
+# grep 'temporary password' /usr/local/mysql/mysql_error.log
+
+alter user user() identified by "root";
+
+update user set authentication_string=password("root"),plugin='mysql_native_password' where user='root';
+update user set host = '127.0.0.1' where user ='root';
+update user set host = 'localhost' where user ='root';
+flush privileges
+
+GRANT ALL PRIVILEGES ON *.* TO 'root'@'::1' IDENTIFIED BY 'root' WITH GRANT OPTION;
+
+groupadd mysql
+useradd -g  mysql mysql
+useradd -g  asterisk asterisk
+chmod +x /etc/init.d/mysqld
+chmod +x /usr/bin/mysqld
+chmod +x /usr/bin/mysql_config
+
+chkconfig --add mysqld
+chkconfig mysqld on
+chown -R mysql:mysql /mnt/mysql
+chown -R mysql:mysql /usr/local/mysql/
+
+chown -R asterisk:asterisk /etc/asterisk/
